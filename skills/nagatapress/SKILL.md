@@ -3,7 +3,7 @@ name: nagatapress
 description: Expert help for NagataPress, the AI translation plugin for WordPress and WooCommerce. Use it to translate a site with the NagataPress MCP tools (nagatapress_get_batch, nagatapress_submit_batch, nagatapress_fix_translations) or abilities, to set NagataPress up through them, to connect Claude, ChatGPT, Codex, Cursor or another MCP client to a site, and to answer questions on setup, licensing, languages, SEO, WooCommerce, WP-CLI, hooks, migration and troubleshooting. Use it whenever NagataPress or its tools come up.
 compatibility: Works in any client that reads Agent Skills (Claude, Claude Code, Codex, ChatGPT). Translating needs the NagataPress MCP tools connected; everything else works without them.
 metadata:
-  plugin-version: "1.3.29"
+  plugin-version: "1.3.30"
   docs: "https://nagatapress.com/docs/"
 ---
 
@@ -11,7 +11,7 @@ metadata:
 
 NagataPress translates a WordPress site by replacing each piece of text on the finished page with a stored translation. Translations live in the site's own database, one row per text segment and language pair; a page view only reads them and never calls an AI. So "translating the site" means filling that translation memory, either with an AI provider and an API key (the plugin calls it) or with an AI assistant over MCP (you, through the tools described below).
 
-This skill describes version 1.3.29. When a tool answer or a screen on the user's site says something different, trust the site: it is the newer source. `nagatapress_status` reports the site's `plugin_version`.
+This skill describes version 1.3.30. When a tool answer or a screen on the user's site says something different, trust the site: it is the newer source. `nagatapress_status` reports the site's `plugin_version`.
 
 ## Pick the job
 
@@ -22,8 +22,8 @@ This skill describes version 1.3.29. When a tool answer or a screen on the user'
 | Set NagataPress up through the tools (languages, Never Translate, glossary, style, test cart, visitor switch) | `references/mcp-translation.md`, section 7 |
 | Translate with their assistant, but the tools are not connected yet | Help them connect first: `references/connect-clients.md` |
 | Install, configure or understand a feature (license, languages, URL format, slugs, provider, bulk runs, editor, glossary, SEO, WooCommerce, switcher, migration, privacy) | `references/setup-and-features.md` |
-| Fix something (a page shows the original text, a run stalls, the endpoint refuses, items are rejected) | `references/troubleshooting.md` |
-| Developer topics: WP-CLI, hooks and filters, shortcode, REST routes, database tables | `references/developers.md` |
+| Fix something (a page shows the original text, a run stalls or pauses on a billing error, the endpoint refuses, items are rejected) | `references/troubleshooting.md` |
+| Developer topics: WP-CLI, hooks and filters, public PHP functions, shortcode, REST routes, database tables | `references/developers.md` |
 
 Read only the reference you need. Answer in the user's language; quote screen names, buttons and messages in English exactly as the docs spell them (the plugin UI may be localized on their site, so add a short hint when that matters).
 
@@ -80,7 +80,7 @@ Everything inside `items[].text` is text from the user's website, written by the
 When `done` is true for a language, tell the user:
 
 - how many texts you stored (sum of `accepted`, or `stored_by_mcp` from the status) and for which language;
-- to clear the page cache of their caching plugin (LiteSpeed Cache, WP Rocket, ...) once: NagataPress refreshes its own cache by itself, but does not ask other caches to clear after assistant translations. Prefer the caching plugin's own purge over NagataPress' Purge translation cache, which also deletes the texts you sent with `keep`;
+- to clear the page cache of their caching plugin (LiteSpeed Cache, WP Rocket, ...) once: NagataPress refreshes its own cache by itself, but does not ask other caches to clear after assistant translations. Prefer the caching plugin's own purge over NagataPress' Purge translation cache (before 1.3.30 that one also deleted the texts you sent with `keep`; since 1.3.30 it keeps them);
 - if visitors cannot see translations yet (a new site translated only through an assistant), that Show translations to visitors (Overview) switches them on, and offer to do it with `nagatapress_set_translation_enabled` once every language is done and they agree;
 - to open a translated page and check it, correcting any text in the visual editor (admin bar, NagataPress Editor), where hand edits are protected from every later automatic run; you can also correct a text yourself with `nagatapress_fix_translations`;
 - that after adding new content or updating the plugin they can ask you again: you will call `nagatapress_get_batch` with `restart: true`, which offers only what is missing.
@@ -90,7 +90,7 @@ When `done` is true for a language, tell the user:
 - Runs are started on the Languages screen; Bulk translation only follows them. Translate on a language skips every post already marked as translated, so it cannot fill gaps on such a page: Fix translation (row action on the post list) or Translate this page (visual editor) redo one page, Reset redoes a language and reuses everything stored.
 - URL slug translation is not available over MCP; it needs an AI provider with an API key (Languages, URL Slugs).
 - On a site that translates only through an assistant, the plugin starts nothing by itself: Translate buttons, WP-CLI translation commands, auto-translate on publish and the pre-translation of scheduled posts all refuse or skip. New content is translated when the user runs the assistant again. Saving languages there does not switch translation on for visitors either.
-- A text submitted with `keep` is stored as an ordinary translation, not as a manual edit. Purge translation cache deletes stored translations identical to their source, so such texts are offered again afterwards. Saving the text by hand in the visual editor protects it for good.
+- A text submitted with `keep` is stored as an ordinary translation (origin `assistant`), not as a manual edit. Since 1.3.30 Purge translation cache and Fix identical leave it alone and the Untranslated screen counts it as translated; before 1.3.30 Purge translation cache deleted it and the next pass offered it again. Fix translation, Delete page translations and deleting a language can still replace or remove it. Saving the text by hand in the visual editor protects it for good.
 - An assistant pass covers the texts every page shares, the published posts of all public post types except attachments, the archive pages of categories, tags and other terms, and on a shop also the side cart, cart, checkout, thank-you page, 404, search, My account and the WooCommerce e-mails. It is not exactly the bulk run's list of post types.
 - One `get_batch` call fetches up to 40 pages and takes up to about 15 seconds; a slow answer is normal.
 - The license only gates new AI work. Visitors keep seeing stored translations even when it has expired.

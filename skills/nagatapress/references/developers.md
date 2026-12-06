@@ -5,7 +5,7 @@ WP-CLI, filters and the action, the shortcode, REST routes, capabilities and sto
 ## Contents
 
 1. WP-CLI
-2. Filters and the action
+2. Filters, the action and public PHP functions
 3. The `[nagatapress]` shortcode and switcher markup
 4. REST routes
 5. Capabilities
@@ -47,7 +47,7 @@ wp nagatapress translate --lang=all --resume
 wp nagatapress status
 ```
 
-## 2. Filters and the action
+## 2. Filters, the action and public PHP functions
 
 | Filter | What it changes | Arguments | Default |
 |---|---|---|---|
@@ -71,6 +71,7 @@ wp nagatapress status
 | `nagatapress_bulk_max_page_fetch_ms` | Milliseconds for one of the site's own pages. Keep it above zero: the page crawl also uses it as a cut-off. | the value | `10000` |
 | `nagatapress_bulk_busy_pause` | Seconds a run sleeps when busy (at least 60). | the value | `180` |
 | `nagatapress_batch_token_budget` | Input tokens per request. | `$budget`, `$provider` | `12000` Gemini and OpenAI, `8000` others |
+| `nagatapress_reasoning_effort` | The reasoning effort sent with a translation request (1.3.30): Claude gets it as `output_config.effort`, OpenAI and Mistral as `reasoning_effort`. Gemini has its own thinking steps and ignores the filter. A model that refuses the value is asked once more without it. Return a string; `''` sends none. | `$effort`, `$provider` (`claude`, `openai` or `mistral`), `$model` | per model, the least it accepts: Claude `low` where the model list or its family says it takes it; OpenAI `none` for gpt-5.6 Luna and Terra and gpt-6 Luna, `low` for other GPT-5 and GPT-6 models, nothing for gpt-3.5 and gpt-4; Mistral `low` for Large, `none` for Small and Medium 3.5; otherwise `''` |
 | `nagatapress_throttle_settings` | Pace, batch size and parallel requests per provider. | `$settings` (`pace`, `batch`, `parallel`), `$provider` | per provider |
 | `nagatapress_token_profile` | Tokens per source word used by estimates. | `$profile` (`in`, `out`, `basis`, `segments`), `$provider`, `$model` | typical figures, then measured ones |
 | `nagatapress_price_currency` | `USD` or `EUR` for displayed prices. | `$currency` | `USD` |
@@ -78,6 +79,7 @@ wp nagatapress status
 | `nagatapress_license_renew_url` | Address of the Renew or upgrade link. | `$url`, `$state` | pricing section of nagatapress.com |
 | `nagatapress_sitemap_post_types` | Post types in the translated sitemap. | `$types` | public viewable types without builder templates and noindex types |
 | `nagatapress_sitemap_exclude_post` | Leave one post out of the sitemap (can add exclusions, not remove them). | `$excluded`, `$post_id` | `false` |
+| `nagatapress_seo_plugin_integration` | Whether NagataPress puts the language versions into a feature of Rank Math SEO or Yoast SEO (1.3.30). Return `false` to keep the feature as the SEO plugin has it; switching `sitemap` off also brings the `Sitemap:` line of `nagatapress-sitemap.xml` back to robots.txt. Return a bool. | `$enabled` (`true`), `$feature` (`sitemap`: the sitemap index; `indexnow`: Rank Math Instant Indexing; `llms_txt`), `$plugin` (`rank_math` or `yoast`) | `true` |
 | `nagatapress_hreflang_query_args` | Query args kept in hreflang and `x-default` URLs of pages without a usable canonical. | `$args` | `p`, `page_id`, `attachment_id`, `name`, `pagename`, `post_type`, `cat`, `category_name`, `tag`, `taxonomy`, `term`, `author`, `author_name`, `m`, `year`, `monthnum`, `day`, `s`, `page`, `paged`, `cpage`, plus public taxonomy and post type query vars |
 | `nagatapress_payment_locale` | Locale a payment gateway sees while setting up an order's payment. | `$locale`, `$order` (WC_Order), `$gateway_id`, `$lang` | locale of the order's language |
 | `nagatapress_lang_options_language` | Language whose Settings per language values are used. | `$lang` | language of the request |
@@ -108,6 +110,25 @@ add_filter( 'nagatapress_max_runtime_segments', function ( $limit, $lang, $html 
 }, 10, 3 );
 ```
 
+### Public PHP functions
+
+Since 1.3.30 six global functions (file `includes/nagatapress-functions.php`, documented in its header) let a theme, another plugin or a feed generator ask NagataPress about languages and read stored translations. They are stable from 1.3.30. Language codes are those of the plugin settings (`de`, `pt-br`).
+
+| Function | Returns |
+|---|---|
+| `nagatapress_current_language()` | Language of the request: a target language on a translated address, the source language elsewhere (also in cron and WP-CLI); `''` while no language is set up. |
+| `nagatapress_source_language()` | The language the site is written in; `''` while no language is set up. |
+| `nagatapress_languages()` | The languages the site is served in, source language first: an array of arrays with `code`, `name` (English), `native_name`, `rtl` (bool), `source` (bool), `current` (bool). |
+| `nagatapress_translated_url( $url, $lang = '' )` | The address of a page of this site in a language: language prefix or domain and translated slugs. The source language gives the source address. Addresses of other sites, files (`.pdf`, `robots.txt`), `wp-admin` and REST come back unchanged; an address ending in `.html` is treated as a page. `$lang = ''` means the current language. |
+| `nagatapress_translate_html( $html, $lang = '', $args = array() )` | An HTML fragment (a product description, a widget, a feed item) translated from the stored translations the way a page of the site is translated; its links get the language's addresses. A text without a stored translation stays in the source language. |
+| `nagatapress_translate_text( $text, $lang = '', $args = array() )` | A plain text (a title, a label) translated from the stored translations. Returns plain text, so escape it for where it is printed. Without a stored translation it returns the input exactly as given. |
+
+- They read stored translations only and never call an AI provider, so a call costs nothing. While translation is switched off the site has its source language only and every text comes back as given.
+- `$args['queue'] = true` (default `false`) puts the texts that have no translation (up to 300 characters, nothing personal such as a signed-in user's name or e-mail address) into the queue the next translation pass handles, at most 50 texts per call and never beyond the queue's limit of 2,000, without pushing out older texts. Use it only for the site's own texts, never for what a visitor typed.
+- Call them after `plugins_loaded` and guard every call with `function_exists()`, so the code keeps working while NagataPress is inactive: `$lang = function_exists( 'nagatapress_current_language' ) ? nagatapress_current_language() : 'en';`.
+- A page of the site is translated as a whole once it is built, so a template needs none of this. The functions are for what does not go out as a page: a feed, an e-mail, a JSON answer, a PDF. A fragment you translate with them and still print into a page belongs in an element with `class="notranslate"`, or the page's own translation reads it a second time.
+- A fragment translation neither reads nor writes the page cache. Without `HTTP_HOST` (cron, WP-CLI, a feed generator) absolute links of the site are recognised by the host of the site address and get the language.
+
 ## 3. The `[nagatapress]` shortcode and switcher markup
 
 `[nagatapress]` draws the language switcher where it is placed (page, widget, builder header or footer, template). The only attribute is `style`: `classic` (Globe + Name), `globe-code`, `globe-only`, `flags-name`, `flags-code`, `flags-only`, `flag-menu`, `inline-flags`, `name-only`, `code-only`, `inline`. Without it, or with an unknown value, the style from Widget Style is used. With Widget Position = Shortcode there is no floating widget; with a corner position the shortcode adds a second switcher.
@@ -130,7 +151,7 @@ Namespace `nagatapress/v1` (under `/wp-json/`):
 | `/oauth/register` | POST | Dynamic Client Registration, public clients. |
 | `/oauth/revoke` | POST | Token revocation. |
 
-The OAuth routes answer 404 while Allow sign-in with OAuth is off. REST API answers requested with `?lang=` or from a translated page are translated from stored translations.
+Since 1.3.30 the MCP and OAuth code is loaded only on the requests that use it: in the admin, cron and WP-CLI, and for REST requests to the index, to `/nagatapress/...` and to `/batch/...` (also by `?rest_route=`). The same holds for the abilities (registered when the abilities registry is asked), the updater and the front editor, and the plugin's `init()` methods of the MCP, OAuth and abilities classes and `init()`/`init_admin()` of the WooCommerce class were removed: do not call them. The OAuth routes answer 404 while Allow sign-in with OAuth is off. REST API answers requested with `?lang=` or from a translated page are translated from stored translations.
 
 ## 5. Capabilities
 
@@ -143,6 +164,6 @@ The OAuth routes answer 404 while Allow sign-in with OAuth is off. REST API answ
 
 Tables (with the WordPress prefix): `nagatapress_translations` (one row per text and language pair: hash, languages, original and translated text, origin `bulk`, `ai`, `manual`, `assistant`, `migration_wpml`, `migration_translatepress` or `migration_polylang`, manual flag, created, changed, last used, old-wording date), `nagatapress_meta`, `nagatapress_glossary`, `nagatapress_slugs`, `nagatapress_slug_parts`, `nagatapress_slug_redirects`, `nagatapress_ai_usage` (tokens only, no text), plus the MCP sign-in table. `nagatapress_meta` also holds the page index of the assistant's passes. Texts with prices, numbers or known product and category names are stored once with tokens (`{{$}}`, `{{#}}`, `{{N1}}`); a text with numbers has one row per combination of plural categories in the target language. The option `nagatapress_mask_rules` records the masking rules the stored keys were made with (5 since 1.3.19); after an update that changes them, the rows are re-keyed once in the background.
 
-Post meta `_nagatapress_translated_langs` marks posts translated per language; orders carry `_nagatapress_lang` and `_nagatapress_email_lang`; user meta `nagatapress_ui` holds screen preferences. The only visitor cookie is `nagatapress_edit` (administrators, one hour, visual editor).
+Post meta `_nagatapress_translated_langs` marks posts translated per language; orders carry `_nagatapress_lang` and `_nagatapress_email_lang`; user meta `nagatapress_ui` holds screen preferences. Visitor cookies: `nagatapress_edit` (administrators, one hour, visual editor) and, only while Browser language is switched on, `nagatapress_lang` (functional, one year, `SameSite=Lax`, set by the browser script after its decision or a switcher click). Further options since 1.3.30: `source_only_urls` (Pages kept in the source language), `browser_language_redirect`, `switcher_order` in `nagatapress_options`. Further tables created on first use and kept on uninstall like the other tables: `nagatapress_legacy_redirects` (old addresses and imported redirects) and `nagatapress_migration_journal` (backup of the copy cleanup); the options `nagatapress_migration_runs` and `nagatapress_legacy_aliases` stay on uninstall while those tables hold rows.
 
 Deactivating keeps everything. Deleting the plugin removes settings, license data, per-language values, scheduled events, logs and job records, the user and post meta above, the MCP sign-in table and the capability, but keeps the translation tables on purpose, with the options `nagatapress_db_version` and `nagatapress_mask_rules` that let a reinstall reuse them. To remove everything: back up, drop the `{prefix}nagatapress_*` tables, then delete the plugin (or delete those two options by hand afterwards). Deleting the plugin does not release the license activation: Deactivate on the License screen first. Order meta stays with the orders.
