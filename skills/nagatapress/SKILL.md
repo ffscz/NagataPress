@@ -3,7 +3,7 @@ name: nagatapress
 description: Expert help for NagataPress, the AI translation plugin for WordPress and WooCommerce. Use it to translate a site with the NagataPress MCP tools (nagatapress_get_batch, nagatapress_submit_batch, nagatapress_fix_translations) or abilities, to set NagataPress up through them, to connect Claude, ChatGPT, Codex, Cursor or another MCP client to a site, and to answer questions on setup, licensing, languages, SEO, WooCommerce, WP-CLI, hooks, migration and troubleshooting. Use it whenever NagataPress or its tools come up.
 compatibility: Works in any client that reads Agent Skills (Claude, Claude Code, Codex, ChatGPT). Translating needs the NagataPress MCP tools connected; everything else works without them.
 metadata:
-  plugin-version: "1.3.30"
+  plugin-version: "1.3.31"
   docs: "https://nagatapress.com/docs/"
 ---
 
@@ -11,7 +11,7 @@ metadata:
 
 NagataPress translates a WordPress site by replacing each piece of text on the finished page with a stored translation. Translations live in the site's own database, one row per text segment and language pair; a page view only reads them and never calls an AI. So "translating the site" means filling that translation memory, either with an AI provider and an API key (the plugin calls it) or with an AI assistant over MCP (you, through the tools described below).
 
-This skill describes version 1.3.30. When a tool answer or a screen on the user's site says something different, trust the site: it is the newer source. `nagatapress_status` reports the site's `plugin_version`.
+This skill describes version 1.3.31. When a tool answer or a screen on the user's site says something different, trust the site: it is the newer source. `nagatapress_status` reports the site's `plugin_version`.
 
 ## Pick the job
 
@@ -51,7 +51,7 @@ Each submitted translation goes through the same checks as an answer from an AI 
 
 - **Not empty** (`empty`), and **not identical to the source** (`untranslated`). A text that really stays the same in the target language (a brand, a product code, a URL, a word that is spelled the same) is sent with `keep: true` and `tr` equal to the text. A text with nothing to translate in it (only codes, numbers, never-translate terms, URLs, punctuation) may come back unchanged without `keep`. Use `keep` sparingly.
 - **`{{#}}` numbers.** Every standalone number is a `{{#}}`. Item `numbers` lists each in order with its `value` and its CLDR plural category in the target language (`plural`: zero, one, two, few, many, other). One translation serves every number of that category, so write the words that depend on the number in that category's form (German one: "{{#}} Produkt", other: "{{#}} Produkte"). Two items with the same text can have different categories; translate each by its own. Never write the number or spell it out: "Within {{#}} days" stays "{{#}}", never "two" (`tokens`).
-- **`{{$}}` prices** are whole prices with their currency: never add a currency symbol or code. **`{{@}}`** in customer e-mails stands for a customer's name, username or e-mail address: keep it, never replace it with a name or a pronoun. Keep the same number of each token (`tokens`). Several `{{#}}` or `{{$}}` are filled in the order of the source: you may move them, but keep their order.
+- **`{{$}}` prices** are whole prices with their currency: never add a currency symbol or code. **`{{@}}`** in customer e-mails stands for a customer's name, username or e-mail address: keep it, never replace it with a name or a pronoun. Keep the same number of each token (`tokens`). Two and more numbers or prices of a text come numbered (`{{#1}}`, `{{#2}}`, `{{$1}}`, `{{$2}}`, since 1.3.31): return each with its number (`token_numbers`), in the order your language needs. On an older site they are plain and filled in the order of the source: keep their order there.
 - **`{{N1}}`, `{{N2}}`... names.** A known product, category or attribute name, given in item `names`, filled in with the stored translation of that name. Keep each exactly once with its number (`names`); you may move it. Never write the name out, translate it or inflect it, and phrase the sentence so the name stands in its base form (after a colon, in quotes, as a label or the subject, or after a noun such as "product").
 - **Inline markers** `<t1>...</t1>` wrap a link or formatting inside a sentence, `<t2/>` stands alone for a line break or an image. Every marker must appear exactly once, character for character (`<t2/>`, not `<t2 />`), with its number unchanged and pairs kept around the words they belong to (`placeholders`). You may move them when word order changes. An empty pair (`<t3></t3>`, an icon) stays empty.
 - **Never Translate terms** from the instructions stay exactly as written (`excluded_term: keep X exactly as written`).

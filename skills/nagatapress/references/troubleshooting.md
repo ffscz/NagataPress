@@ -162,9 +162,10 @@ The same reasons apply to `nagatapress_submit_batch` and `nagatapress_fix_transl
 | `empty` | Empty translation. |
 | `untranslated` | Identical to the source; send `keep: true` for text that must stay. |
 | `tokens` | A `{{#}}`, `{{$}}` or `{{@}}` token was missing or added, typically a number written out ("two" for `{{#}}`), a price with its value, or a customer's name instead of `{{@}}`. |
+| `token_numbers` | Two or more numbers or prices of a text came back without the numbers of their tokens (`{{#1}}`, `{{$2}}`, 1.3.31). Return each token as it was given. |
 | `names` | A name token `{{N1}}`, `{{N2}}`... was missing, repeated or renumbered, or the name was written out. Each name token of the text exactly once; the name is filled in from its own translation. |
 | `placeholders` | An inline marker such as `<t1>` was missing, changed or added. |
-| `html` | A script or `javascript:` link was added. |
+| `html` | The translation has more HTML tags than the source (1.3.31), or a script or `javascript:` link was added. |
 | `damaged` | Looks like broken output. |
 | `odd_character: <char> U+XXXX` | A character of another script or alphabet that the source does not have (a Cyrillic letter in a Latin word, a full-width space). |
 | `excluded_term: keep X exactly as written` | A Never Translate term was dropped or changed. |
