@@ -63,6 +63,8 @@ wp nagatapress status
 | `nagatapress_cloudflare_ranges` | Address ranges trusted as Cloudflare (1.3.22). | `$ranges` (CIDR list) | Cloudflare's published IPv4 and IPv6 ranges |
 | `nagatapress_script_json_sources` | Inline scripts whose JSON holds readable text (1.3.21). Entry: `needle` (a string the script contains), `var` (the variable the JSON object is assigned to), `keys` (keys whose string values are text) and optionally `url_keys` (site addresses pointed to the language version). | `$sources` (name => definition) | Image Map Pro |
 | `nagatapress_link_script_vars` | Script variables holding link data whose addresses lead to the visitor's language (1.3.21). | `$vars` | `et_link_options_data`, `diviElementLinkData` (Divi) |
+| `nagatapress_localize_script_addresses` | Whether addresses to which scripts and buttons of a page send the visitor lead to the visitor's language (1.3.33). | `$localize` | `true` |
+| `nagatapress_builder_in_use` | Whether the stored data of a page builder is what a post is printed from; data of a builder not in use is not read (1.3.33). | `$in_use`, `$meta_key` (`_elementor_data`...), `$post_id` | true when the builder is active and has built the post |
 | `nagatapress_cors_allowed_origins` | Origins that may read fonts, styles and AJAX answers (separate domains). | `$origins` (`https://example.com`) | the site's domains and language domains |
 | `nagatapress_auto_translate_delay`, `nagatapress_auto_translate_spacing` | Seconds before the first language of a published post is translated, and between languages. | the value | `30`, `60` |
 | `nagatapress_bulk_max_load_per_cpu` | Load per CPU above which a run sleeps (`0` disables). | the value | `1.5` |
@@ -97,6 +99,7 @@ wp nagatapress status
 | `nagatapress_shop_test_cart` | Whether the shop collection may use a test cart (1.3.18). | `$allowed` (the setting) | the Allow a test cart setting |
 | `nagatapress_wc_email_sample_order` | The order the e-mail previews, Send test and the warm-up render with (1.3.17). | `$order` (WC_Order or null) | a sample built in memory, never stored |
 | `nagatapress_privacy_cleanup_common`, `nagatapress_privacy_cleanup_providers` | For the cleanup of translations with customer data: how many customers must share a value for it to count as common (`0` = off), and the origins of the rows it reads. | the value | `40`; `bulk_fix` |
+| `nagatapress_privacy_cleanup_pages` | How many orders, users and translation rows one step of that scan reads. | `$pages` (`orders`, `users`, `rows`) | `100`, `200`, `250` |
 | `nagatapress_cli_max_wait` | Most seconds WP-CLI waits for a rate-limiting provider per batch. | `$seconds`, `$provider` | `900` |
 | `nagatapress_cleanup_post_type`, `nagatapress_cleanup_taxonomy` | Whether edits are compared with the earlier wording (old-wording cleanup). | `$tracked`, `$post_type` or `$taxonomy` | public post types (not attachments) plus reusable blocks, templates, product variations; viewable taxonomies plus product attributes |
 
